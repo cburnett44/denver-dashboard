@@ -1,0 +1,35 @@
+services:
+  denver-display:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: denver-display
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - OPENWEATHERMAP_API_KEY=${OPENWEATHERMAP_API_KEY:-}
+      - TOMTOM_API_KEY=${TOMTOM_API_KEY:-}
+    volumes:
+      # Optional: mount .env file for API keys
+      - ./.env:/app/.env:ro
+    # Resource limits suitable for Pi Zero 2 W (512MB RAM, quad-core ARM)
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
